@@ -58,6 +58,9 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 .lv.off{opacity:.8;background:transparent;border-style:dashed}.offm{color:var(--mute);font-size:14px;margin-bottom:8px}.lv.off .btn{width:100%}
 .cancel{flex:none;min-height:36px;padding:2px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--red);background:transparent;border:1.5px solid var(--red);border-radius:18px;cursor:pointer}
 .big2 small{font-size:13px;font-weight:600}.big2 .num{display:inline-flex;width:28px;height:28px;font-size:13px;vertical-align:middle}
+.ttl{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:20px;margin:6px 0 10px}
+.menu{display:grid;gap:8px;margin:10px 0}.menu button{font:inherit;font-size:17px;font-weight:700;min-height:56px;text-align:start;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.menu button small{display:block;font-size:13px;font-weight:400;color:var(--mute)}.menu button.red{color:var(--red);border-color:var(--red)}
+.own{display:flex;gap:8px}.own input{flex:1;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.was{color:var(--mute);font-size:12px}
 #log{white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;display:none}
 @media (prefers-reduced-motion:reduce){#zoom div{transition:none}}
 </style>
@@ -65,7 +68,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 <body>
 <header>
  <h1>درجات لون البشرة — للمراجعة</h1>
- <p>• صورة في درجة غلط؟ اضغطي عليها واختاري «أفتح» أو «أغمق».<br>• درجتين شبه بعض؟ اضغطي «✕ إلغاء الدرجة» جنب اسمها.<br>• ضغط مطوّل على صورة = تكبير.</p>
+ <p>• صورة في درجة غلط؟ اضغطي عليها واختاري «أفتح» أو «أغمق».<br>• عاوزة تدمجي درجة أو تغيّري اسمها أو تلغيها؟ اضغطي «✎ تعديل» جنب اسمها.<br>• ضغط مطوّل على صورة = تكبير.</p>
  <div class="bar">
   <input id="who" placeholder="اسمك (عشان نعرف مين عدّل)" autocomplete="off">
   <button id="sum" type="button">ملخص التعديلات</button>
@@ -88,11 +91,16 @@ try{$('who').value=localStorage.getItem('skin-who')||''}catch(e){}
 $('who').addEventListener('change',()=>{try{localStorage.setItem('skin-who',$('who').value.trim())}catch(e){}});
 const who=()=>$('who').value.trim()||'بدون اسم';
 
-const cur=p=>{const o=ov[p.id];return {lv:eff(o&&o.lv?o.lv:p.lv),out:!!(o&&o.out),note:o&&o.note||'',by:o&&o.by||'',moved:!!(o&&o.lv&&o.lv!==p.lv)}};
+const cur=p=>{const o=ov[p.id];const e=eff(o&&o.lv?o.lv:p.lv);return {lv:e||p.lv,out:!!(o&&o.out)||e===0,note:o&&o.note||'',by:o&&o.by||'',moved:!!(o&&o.lv&&o.lv!==p.lv)}};
 const lname=n=>(lv[n]&&lv[n].name)||D.levels[n-1].name;
 const color=n=>D.levels[n-1].color;
 const isOff=n=>!!(lv[n]&&lv[n].off);
-function eff(n){let k=0;while(isOff(n)&&k++<20){const m=n+(lv[n].off==='up'?-1:1);if(m<1||m>18)break;n=m}return n}
+function eff(n){let k=0;while(isOff(n)&&k++<20){if(lv[n].off==='del')return 0;const m=n+(lv[n].off==='up'?-1:1);if(m<1||m>18)break;n=m}return n}
+const oname=n=>D.levels[n-1].name;
+const VOC=['أبيض جدًا','أبيض','أبيض مشرّب','فاتح','فاتح دافي','قمحي فاتح','قمحي','قمحي غامق','حنطي','خمري فاتح','خمري','خمري غامق','أسمر فاتح','أسمر','أسمر غامق','بني','بني غامق','داكن'];
+const uniq=a=>[...new Set(a.filter(Boolean))];
+function sugMerge(n,t){const a=lname(n).split(' ')[0],b=lname(t).split(' ')[0];return uniq([a===b?a:null,lname(t),lname(n)])}
+function sugName(n){return uniq([VOC[n-2],VOC[n-1],VOC[n]]).filter(x=>x!==lname(n))}
 function step(n,d){let m=n+d;while(m>=1&&m<=18&&isOff(m))m+=d;return m>=1&&m<=18?m:n}
 
 function render(){
@@ -102,9 +110,9 @@ function render(){
  for(const g of groups){
   h+=`<h2 id="g${g.from}">${esc(g.name)} <span class="cnt">الدرجات ${g.from}–${g.to}</span></h2>`;
   for(let n=g.from;n<=g.to;n++){
-   if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">اتلغت</span></div><div class="offm">صورها اتضمّت لدرجة ${t} «${esc(lname(t))}»</div><button class="btn ghost" type="button" data-back="${n}">رجّعي الدرجة دي</button></section>`;continue}
+   if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${t?'اتدمجت':'اتلغت'}</span></div><div class="offm">${t?`صورها راحت لدرجة ${t} «${esc(lname(t))}»`:'صورها راحت للمستبعدة'}</div><button class="btn ghost" type="button" data-back="${n}">رجّعيها زي ما كانت</button></section>`;continue}
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><button class="cancel" type="button" data-cancel="${n}">✕ إلغاء الدرجة</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+(ps.length>10?' صورة':' صور')}</span></div>`+
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b>${lv[n]&&lv[n].name?`<small class="was">كان: ${esc(oname(n))}</small>`:''}<button class="cancel" type="button" data-cancel="${n}">✎ تعديل</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+(ps.length>10?' صورة':' صور')}</span></div>`+
    (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
   }
  }
@@ -124,8 +132,8 @@ for(const ev of['pointerup','pointercancel','pointerleave'])$('main').addEventLi
 addEventListener('scroll',zoomOff,{passive:true});
 $('main').addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
 $('main').addEventListener('click',e=>{
- const cb=e.target.closest('[data-cancel]');if(cb){askCancel(+cb.dataset.cancel);return}
- const bk=e.target.closest('[data-back]');if(bk){setOff(+bk.dataset.back,null);return}
+ const cb=e.target.closest('[data-cancel]');if(cb){askLevel(+cb.dataset.cancel);return}
+ const bk=e.target.closest('[data-back]');if(bk){setLv(+bk.dataset.back,{off:null});return}
  
  const t=e.target.closest('.ph');if(!t)return;if(zoomed){zoomed=false;return}open(t.dataset.id)});
 $('main').addEventListener('keydown',e=>{const t=e.target.closest('.ph');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(t.dataset.id)}});
@@ -158,16 +166,33 @@ async function save(p,patch){
  try{ if(next===null)await db.doc('photos/'+p.id).delete(); else await db.doc('photos/'+p.id).set(next); }
  catch(e){ if(prev)ov[p.id]=prev;else delete ov[p.id]; render();drawSheet(); st('ما اتحفظش — اتأكدي إن عندك صلاحية تعديل','err'); }
 }
-function askCancel(n){
- openId=null;const a=step(n,-1),b=step(n,1);
- $('sh').innerHTML=`<h3 style="text-align:center">إلغاء درجة ${n} «${esc(lname(n))}»</h3>
- <div class="meta" style="text-align:center">صورها هتتضم لأقرب درجة شبهها. اختاري:</div>
- <div class="mv">${a!==n?`<button class="btn big2" type="button" data-m="up"><span class="num" style="background:${color(a)}">${a}</span> مع الأفتح<br><small>${esc(lname(a))}</small></button>`:''}${b!==n?`<button class="btn big2" type="button" data-m="dn"><span class="num" style="background:${color(b)}">${b}</span> مع الأغمق<br><small>${esc(lname(b))}</small></button>`:''}</div>
- <button class="btn done" type="button" id="cl">لأ، سيبيها</button>`;
- $('sh').querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{setOff(n,x.dataset.m);close()});
- $('cl').onclick=close;$('sheet').classList.add('on');
+function sheet(html){openId=null;$('sh').innerHTML=html;$('sheet').classList.add('on')}
+function askLevel(n){
+ const a=step(n,-1),b=step(n,1);
+ sheet(`<h3 class="ttl"><span class="num" style="background:${color(n)}">${n}</span> ${esc(lname(n))}</h3>
+ <div class="menu">
+ ${a!==n?`<button type="button" data-a="up">⬆ ادمجيها مع الأفتح<small>درجة ${a} «${esc(lname(a))}»</small></button>`:''}
+ ${b!==n?`<button type="button" data-a="dn">⬇ ادمجيها مع الأغمق<small>درجة ${b} «${esc(lname(b))}»</small></button>`:''}
+ <button type="button" data-a="nm">✎ غيّري اسمها</button>
+ <button type="button" data-a="del" class="red">✕ الغيها خالص<small>صورها تروح للمستبعدة</small></button>
+ </div><button class="btn done" type="button" id="cl">رجوع</button>`);
+ $('sh').querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const k=x.dataset.a;
+  if(k==='del'){setLv(n,{off:'del'});close()}
+  else if(k==='nm')askName(n,sugName(n),'اسم جديد لدرجة '+n,()=>{});
+  else{const t=k==='up'?a:b;askName(t,sugMerge(n,t),'اسم الدرجة بعد الدمج',()=>setLv(n,{off:k}))}});
+ $('cl').onclick=close;
 }
-function setOff(n,dir){if(dir)lv[n]={off:dir,by:who(),at:Date.now()};else delete lv[n];render();try{localStorage.setItem('skin-lv',JSON.stringify(lv))}catch(e){}}
+function askName(t,sug,title,then){
+ sheet(`<h3 class="ttl">${esc(title)}</h3><div class="meta" style="text-align:center">اختاري اسم من دول، أو اكتبي اسم تاني</div>
+ <div class="menu">${sug.map((s,i)=>`<button type="button" data-s="${i}">${esc(s)}${i===0?'<small>اقتراحنا</small>':''}</button>`).join('')}</div>
+ <div class="own"><input id="nn" placeholder="اسم تاني…" autocomplete="off"><button class="btn" type="button" id="ok">حفظ</button></div>
+ <button class="btn done" type="button" id="cl">رجوع</button>`);
+ const done=v=>{v=v.trim();if(!v)return;then();setLv(t,{name:v===oname(t)?null:v});close()};
+ $('sh').querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>done(sug[+x.dataset.s]));
+ $('ok').onclick=()=>done($('nn').value);
+ $('cl').onclick=close;
+}
+function setLv(n,patch){const o=Object.assign({},lv[n]||{},patch,{by:who(),at:Date.now()});if(!o.off)delete o.off;if(!o.name)delete o.name;if(!o.off&&!o.name)delete lv[n];else lv[n]=o;render();try{localStorage.setItem('skin-lv',JSON.stringify(lv))}catch(e){}}
 function st(t){ $('st').textContent=t }
 
 $('sum').addEventListener('click',async()=>{
@@ -175,7 +200,7 @@ $('sum').addEventListener('click',async()=>{
  for(const p of D.photos){const o=ov[p.id];if(!o)continue;const c=cur(p);
   L.push(`صورة ${+p.id}: `+(c.out?'مستبعدة':(c.moved?`من درجة ${p.lv} لدرجة ${c.lv}`:`درجة ${c.lv}`))+(c.by?` (${c.by})`:''));}
  
- for(let n=1;n<=18;n++)if(isOff(n))L.unshift(`إلغاء درجة ${n} «${lname(n)}» وضمّها لدرجة ${eff(n)}`);
+ const G=[];for(let n=1;n<=18;n++){const x=lv[n];if(!x)continue;if(x.off==='del')G.push(`إلغاء درجة ${n} «${oname(n)}»`);else if(x.off)G.push(`دمج درجة ${n} «${oname(n)}» مع درجة ${eff(n)}`);if(x.name&&!x.off)G.push(`درجة ${n}: اسمها الجديد «${x.name}» (كان «${oname(n)}»)`)}L.unshift(...G);
  const txt=L.length?('تعديلات '+who()+':\n'+L.join('\n')):'مفيش تعديلات لسه';
  $('log').textContent=txt;$('log').style.display='block';$('log').scrollIntoView({behavior:'smooth'});
  try{await navigator.clipboard.writeText(txt);st('الملخص اتنسخ — ابعتيه في الشات')}catch(e){st('الملخص تحت — انسخيه يدوي')}
