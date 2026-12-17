@@ -104,7 +104,7 @@ function render(){
   for(let n=g.from;n<=g.to;n++){
    if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">اتلغت</span></div><div class="offm">صورها اتضمّت لدرجة ${t} «${esc(lname(t))}»</div><button class="btn ghost" type="button" data-back="${n}">رجّعي الدرجة دي</button></section>`;continue}
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><button class="cancel" type="button" data-cancel="${n}">✕ إلغاء الدرجة</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+' صور'}</span></div>`+
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><button class="cancel" type="button" data-cancel="${n}">✕ إلغاء الدرجة</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+(ps.length>10?' صورة':' صور')}</span></div>`+
    (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
   }
  }
