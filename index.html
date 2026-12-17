@@ -55,6 +55,9 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 .danger{background:transparent!important;color:var(--red)!important;border-color:var(--red)!important}
 .now{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;font-size:19px}.now small{color:var(--mute);font-size:14px}
 .mv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.big2{min-height:64px;font-size:20px;font-weight:800}.btn:disabled{opacity:.35}.done{width:100%;margin-top:10px;background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:52px}
+.lv.off{opacity:.8;background:transparent;border-style:dashed}.offm{color:var(--mute);font-size:14px;margin-bottom:8px}.lv.off .btn{width:100%}
+.cancel{display:block;width:100%;margin-top:8px;min-height:40px;font:inherit;font-size:13.5px;color:var(--mute);background:transparent;border:1px dashed var(--line);border-radius:10px;cursor:pointer}
+.big2 small{font-size:13px;font-weight:600}.big2 .num{display:inline-flex;width:28px;height:28px;font-size:13px;vertical-align:middle}
 #log{white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;display:none}
 @media (prefers-reduced-motion:reduce){#zoom div{transition:none}}
 </style>
@@ -85,9 +88,12 @@ try{$('who').value=localStorage.getItem('skin-who')||''}catch(e){}
 $('who').addEventListener('change',()=>{try{localStorage.setItem('skin-who',$('who').value.trim())}catch(e){}});
 const who=()=>$('who').value.trim()||'بدون اسم';
 
-const cur=p=>{const o=ov[p.id];return {lv:o&&o.lv?o.lv:p.lv,out:!!(o&&o.out),note:o&&o.note||'',by:o&&o.by||'',moved:!!(o&&o.lv&&o.lv!==p.lv)}};
+const cur=p=>{const o=ov[p.id];return {lv:eff(o&&o.lv?o.lv:p.lv),out:!!(o&&o.out),note:o&&o.note||'',by:o&&o.by||'',moved:!!(o&&o.lv&&o.lv!==p.lv)}};
 const lname=n=>(lv[n]&&lv[n].name)||D.levels[n-1].name;
 const color=n=>D.levels[n-1].color;
+const isOff=n=>!!(lv[n]&&lv[n].off);
+function eff(n){let k=0;while(isOff(n)&&k++<20){const m=n+(lv[n].off==='up'?-1:1);if(m<1||m>18)break;n=m}return n}
+function step(n,d){let m=n+d;while(m>=1&&m<=18&&isOff(m))m+=d;return m>=1&&m<=18?m:n}
 
 function render(){
  const groups=D.groups;
@@ -96,9 +102,10 @@ function render(){
  for(const g of groups){
   h+=`<h2 id="g${g.from}">${esc(g.name)} <span class="cnt">الدرجات ${g.from}–${g.to}</span></h2>`;
   for(let n=g.from;n<=g.to;n++){
+   if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">اتلغت</span></div><div class="offm">صورها اتضمّت لدرجة ${t} «${esc(lname(t))}»</div><button class="btn ghost" type="button" data-back="${n}">رجّعي الدرجة دي</button></section>`;continue}
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${ps.length} صورة</span></div>`+
-   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+' صور'}</span></div>`+
+   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`<button class="cancel" type="button" data-cancel="${n}">شبه اللي جنبها؟ ألغي الدرجة دي</button></section>`;
   }
  }
  const out=D.photos.filter(p=>cur(p).out);
@@ -117,6 +124,8 @@ for(const ev of['pointerup','pointercancel','pointerleave'])$('main').addEventLi
 addEventListener('scroll',zoomOff,{passive:true});
 $('main').addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
 $('main').addEventListener('click',e=>{
+ const cb=e.target.closest('[data-cancel]');if(cb){askCancel(+cb.dataset.cancel);return}
+ const bk=e.target.closest('[data-back]');if(bk){setOff(+bk.dataset.back,null);return}
  
  const t=e.target.closest('.ph');if(!t)return;if(zoomed){zoomed=false;return}open(t.dataset.id)});
 $('main').addEventListener('keydown',e=>{const t=e.target.closest('.ph');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(t.dataset.id)}});
@@ -131,11 +140,11 @@ function drawSheet(){
  const L=c.lv;
  $('sh').innerHTML=`<div class="big" style="background-image:url(${I[p.id]})"></div>
  <div class="now">${c.out?'<b>مستبعدة</b>':`<span class="num" style="background:${color(L)}">${L}</span><b>${esc(lname(L))}</b>`}${c.moved?` <small>(كانت ${p.lv})</small>`:''}</div>
- <div class="mv"><button class="btn big2" type="button" id="up" ${L<=1||c.out?'disabled':''}>أفتح ↑</button><button class="btn big2" type="button" id="dn" ${L>=18||c.out?'disabled':''}>أغمق ↓</button></div>
+ <div class="mv"><button class="btn big2" type="button" id="up" ${step(L,-1)===L||c.out?'disabled':''}>أفتح ↑</button><button class="btn big2" type="button" id="dn" ${step(L,1)===L||c.out?'disabled':''}>أغمق ↓</button></div>
  <div class="row"><button class="btn danger" type="button" id="ex">${c.out?'رجّعيها':'مش مناسبة، شيليها'}</button>${ov[p.id]?'<button class="btn ghost" type="button" id="rs">زي ما كانت</button>':''}</div>
  <button class="btn done" type="button" id="cl">تمام</button>`;
- $('up').onclick=()=>save(p,{lv:L-1,out:false});
- $('dn').onclick=()=>save(p,{lv:L+1,out:false});
+ $('up').onclick=()=>save(p,{lv:step(L,-1),out:false});
+ $('dn').onclick=()=>save(p,{lv:step(L,1),out:false});
  $('ex').onclick=()=>{save(p,{out:!c.out});close()};
  if($('rs'))$('rs').onclick=()=>save(p,null);
  $('cl').onclick=close;
@@ -149,6 +158,16 @@ async function save(p,patch){
  try{ if(next===null)await db.doc('photos/'+p.id).delete(); else await db.doc('photos/'+p.id).set(next); }
  catch(e){ if(prev)ov[p.id]=prev;else delete ov[p.id]; render();drawSheet(); st('ما اتحفظش — اتأكدي إن عندك صلاحية تعديل','err'); }
 }
+function askCancel(n){
+ openId=null;const a=step(n,-1),b=step(n,1);
+ $('sh').innerHTML=`<h3 style="text-align:center">إلغاء درجة ${n} «${esc(lname(n))}»</h3>
+ <div class="meta" style="text-align:center">صورها هتتضم لأقرب درجة شبهها. اختاري:</div>
+ <div class="mv">${a!==n?`<button class="btn big2" type="button" data-m="up"><span class="num" style="background:${color(a)}">${a}</span> مع الأفتح<br><small>${esc(lname(a))}</small></button>`:''}${b!==n?`<button class="btn big2" type="button" data-m="dn"><span class="num" style="background:${color(b)}">${b}</span> مع الأغمق<br><small>${esc(lname(b))}</small></button>`:''}</div>
+ <button class="btn done" type="button" id="cl">لأ، سيبيها</button>`;
+ $('sh').querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{setOff(n,x.dataset.m);close()});
+ $('cl').onclick=close;$('sheet').classList.add('on');
+}
+function setOff(n,dir){if(dir)lv[n]={off:dir,by:who(),at:Date.now()};else delete lv[n];render();try{localStorage.setItem('skin-lv',JSON.stringify(lv))}catch(e){}}
 function st(t){ $('st').textContent=t }
 
 $('sum').addEventListener('click',async()=>{
@@ -156,6 +175,7 @@ $('sum').addEventListener('click',async()=>{
  for(const p of D.photos){const o=ov[p.id];if(!o)continue;const c=cur(p);
   L.push(`صورة ${+p.id}: `+(c.out?'مستبعدة':(c.moved?`من درجة ${p.lv} لدرجة ${c.lv}`:`درجة ${c.lv}`))+(c.by?` (${c.by})`:''));}
  
+ for(let n=1;n<=18;n++)if(isOff(n))L.unshift(`إلغاء درجة ${n} «${lname(n)}» وضمّها لدرجة ${eff(n)}`);
  const txt=L.length?('تعديلات '+who()+':\n'+L.join('\n')):'مفيش تعديلات لسه';
  $('log').textContent=txt;$('log').style.display='block';$('log').scrollIntoView({behavior:'smooth'});
  try{await navigator.clipboard.writeText(txt);st('الملخص اتنسخ — ابعتيه في الشات')}catch(e){st('الملخص تحت — انسخيه يدوي')}
@@ -163,7 +183,7 @@ $('sum').addEventListener('click',async()=>{
 
 D={"levels":[{"n":1,"name":"أبيض جدًا","color":"#E7CBBB"},{"n":2,"name":"أبيض","color":"#EBC5B0"},{"n":3,"name":"أبيض دافئ","color":"#E1B59C"},{"n":4,"name":"فاتح","color":"#D6A79C"},{"n":5,"name":"فاتح دافئ","color":"#D6A58F"},{"n":6,"name":"قمحي فاتح جدًا","color":"#D5A07E"},{"n":7,"name":"قمحي فاتح","color":"#C98265"},{"n":8,"name":"قمحي","color":"#C78B68"},{"n":9,"name":"قمحي غامق","color":"#BC7D62"},{"n":10,"name":"حنطي","color":"#A27462"},{"n":11,"name":"خمري فاتح","color":"#9B6B5D"},{"n":12,"name":"خمري","color":"#99695B"},{"n":13,"name":"خمري غامق","color":"#896755"},{"n":14,"name":"أسمر فاتح","color":"#8A5F4A"},{"n":15,"name":"أسمر","color":"#7B4F40"},{"n":16,"name":"أسمر غامق","color":"#684D3E"},{"n":17,"name":"بني غامق","color":"#744D3E"},{"n":18,"name":"داكن","color":"#483532"}],"groups":[{"name":"أبيض","from":1,"to":3},{"name":"فاتح","from":4,"to":6},{"name":"قمحي","from":7,"to":10},{"name":"خمري","from":11,"to":13},{"name":"أسمر","from":14,"to":18}],"photos":[{"id":"038","lv":1,"L":86.7},{"id":"037","lv":1,"L":85.1},{"id":"042","lv":1,"L":84.6},{"id":"036","lv":1,"L":86.8},{"id":"035","lv":1,"L":87.6},{"id":"049","lv":2,"L":82.6},{"id":"006","lv":2,"L":83.2},{"id":"002","lv":2,"L":83.5},{"id":"044","lv":2,"L":81.7},{"id":"003","lv":2,"L":84.1},{"id":"045","lv":2,"L":81.1},{"id":"041","lv":2,"L":83},{"id":"043","lv":2,"L":82.7},{"id":"040","lv":2,"L":83.3},{"id":"005","lv":2,"L":82.4},{"id":"039","lv":2,"L":84.1},{"id":"008","lv":3,"L":78.8},{"id":"009","lv":3,"L":78},{"id":"048","lv":3,"L":77.6},{"id":"051","lv":3,"L":77.6},{"id":"004","lv":3,"L":79.8},{"id":"046","lv":3,"L":79.8},{"id":"007","lv":3,"L":80.1},{"id":"053","lv":3,"L":78.3},{"id":"052","lv":3,"L":77.7},{"id":"047","lv":3,"L":77.5},{"id":"058","lv":4,"L":75.3},{"id":"011","lv":4,"L":74.9},{"id":"057","lv":4,"L":74.3},{"id":"010","lv":4,"L":73.8},{"id":"115","lv":4,"L":77},{"id":"054","lv":4,"L":76.2},{"id":"050","lv":4,"L":76.3},{"id":"064","lv":4,"L":74.1},{"id":"061","lv":5,"L":72.7},{"id":"062","lv":5,"L":71.6},{"id":"055","lv":5,"L":71.2},{"id":"013","lv":6,"L":69.7},{"id":"014","lv":6,"L":66.4},{"id":"068","lv":6,"L":67.7},{"id":"063","lv":6,"L":69.3},{"id":"015","lv":7,"L":64.5},{"id":"016","lv":7,"L":62.9},{"id":"074","lv":7,"L":66},{"id":"075","lv":7,"L":64},{"id":"078","lv":7,"L":63.8},{"id":"070","lv":7,"L":63.7},{"id":"077","lv":7,"L":63.4},{"id":"076","lv":8,"L":60.7},{"id":"080","lv":8,"L":62.5},{"id":"019","lv":9,"L":58.2},{"id":"018","lv":9,"L":58.5},{"id":"086","lv":9,"L":57},{"id":"087","lv":9,"L":56.1},{"id":"021","lv":10,"L":53.1},{"id":"096","lv":10,"L":52.9},{"id":"020","lv":10,"L":53.8},{"id":"022","lv":10,"L":52.5},{"id":"090","lv":10,"L":52.6},{"id":"095","lv":10,"L":52.4},{"id":"094","lv":10,"L":55},{"id":"093","lv":11,"L":50.6},{"id":"097","lv":11,"L":49.6},{"id":"100","lv":11,"L":48.7},{"id":"098","lv":12,"L":47.7},{"id":"099","lv":12,"L":48.4},{"id":"026","lv":13,"L":42.2},{"id":"027","lv":14,"L":38.9},{"id":"110","lv":14,"L":38.4},{"id":"104","lv":14,"L":40.5},{"id":"109","lv":14,"L":38.2},{"id":"028","lv":14,"L":40.8},{"id":"107","lv":14,"L":39.7},{"id":"029","lv":15,"L":35.5},{"id":"031","lv":15,"L":36.2},{"id":"030","lv":15,"L":36.8},{"id":"032","lv":15,"L":34.7},{"id":"113","lv":16,"L":32.5},{"id":"112","lv":17,"L":30.1},{"id":"114","lv":17,"L":28.8},{"id":"033","lv":18,"L":23.8}]};render();
 
-try{Object.assign(ov,JSON.parse(localStorage.getItem('skin-ov')||'{}'));render()}catch(e){}
+try{Object.assign(ov,JSON.parse(localStorage.getItem('skin-ov')||'{}'));Object.assign(lv,JSON.parse(localStorage.getItem('skin-lv')||'{}'));render()}catch(e){}
 const persist=()=>{try{localStorage.setItem('skin-ov',JSON.stringify(ov))}catch(e){}};
 document.addEventListener('click',()=>setTimeout(persist,50),true);
 st('تعديلاتك بتتحفظ على موبايلك. لما تخلصي اكتبي اسمك واضغطي «ملخص التعديلات» وابعتيه.');
