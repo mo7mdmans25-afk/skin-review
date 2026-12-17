@@ -61,6 +61,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 .ttl{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:20px;margin:6px 0 10px}
 .menu{display:grid;gap:8px;margin:10px 0}.menu button{font:inherit;font-size:17px;font-weight:700;min-height:56px;text-align:start;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.menu button small{display:block;font-size:13px;font-weight:400;color:var(--mute)}.menu button.red{color:var(--red);border-color:var(--red)}
 .own{display:flex;gap:8px}.own input{flex:1;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.was{color:var(--mute);font-size:12px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.acts button{font:inherit;font-size:14px;font-weight:700;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.acts button.red{color:var(--red);border-color:var(--red)}
 #log{white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;display:none}
 @media (prefers-reduced-motion:reduce){#zoom div{transition:none}}
 </style>
@@ -68,7 +69,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 <body>
 <header>
  <h1>درجات لون البشرة — للمراجعة</h1>
- <p>• صورة في درجة غلط؟ اضغطي عليها واختاري «أفتح» أو «أغمق».<br>• عاوزة تدمجي درجة أو تغيّري اسمها أو تلغيها؟ اضغطي «✎ تعديل» جنب اسمها.<br>• ضغط مطوّل على صورة = تكبير.</p>
+ <p>• صورة في درجة غلط؟ اضغطي عليها واختاري «أفتح» أو «أغمق».<br>• تحت كل درجة أزرار: ادمجها مع اللي جنبها، غيّر اسمها، أو الغيها.<br>• ضغط مطوّل على صورة = تكبير.</p>
  <div class="bar">
   <input id="who" placeholder="اسمك (عشان نعرف مين عدّل)" autocomplete="off">
   <button id="sum" type="button">ملخص التعديلات</button>
@@ -112,14 +113,15 @@ function render(){
   for(let n=g.from;n<=g.to;n++){
    if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${t?'اتدمجت':'اتلغت'}</span></div><div class="offm">${t?`صورها راحت لدرجة ${t} «${esc(lname(t))}»`:'صورها راحت للمستبعدة'}</div><button class="btn ghost" type="button" data-back="${n}">رجّعيها زي ما كانت</button></section>`;continue}
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b>${lv[n]&&lv[n].name?`<small class="was">كان: ${esc(oname(n))}</small>`:''}<button class="cancel" type="button" data-cancel="${n}">✎ تعديل</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+(ps.length>10?' صورة':' صور')}</span></div>`+
-   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b>${lv[n]&&lv[n].name?`<small class="was">كان: ${esc(oname(n))}</small>`:''}<span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+(ps.length>10?' صورة':' صور')}</span></div>`+
+   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+acts(n)+`</section>`;
   }
  }
  const out=D.photos.filter(p=>cur(p).out);
  h+=`<h2 id="out">المستبعدة <span class="cnt">${out.length}</span></h2><section class="lv">`+(out.length?`<div class="grid">${out.map(cell).join('')}</div>`:`<div class="empty">مفيش صور مستبعدة</div>`)+`</section>`;
  $('main').innerHTML=h;
 }
+function acts(n){const a=step(n,-1),b=step(n,1);return `<div class="acts">${a!==n?`<button type="button" data-act="up" data-n="${n}">⬆ ادمج مع ${a}</button>`:''}${b!==n?`<button type="button" data-act="dn" data-n="${n}">⬇ ادمج مع ${b}</button>`:''}<button type="button" data-act="nm" data-n="${n}">✎ غيّر الاسم</button><button type="button" class="red" data-act="del" data-n="${n}">✕ الغيها</button></div>`}
 function cell(p){const c=cur(p);return `<div class="ph${c.out?' out':''}" role="button" tabindex="0" aria-label="صورة ${+p.id}، درجة ${c.lv}" data-id="${p.id}" style="background-image:url(${I[p.id]})">${c.moved?`<span class="tag">من ${p.lv}</span>`:''}</div>`}
 
 // long press zoom / tap open
@@ -132,7 +134,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])$('main').addEventLi
 addEventListener('scroll',zoomOff,{passive:true});
 $('main').addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
 $('main').addEventListener('click',e=>{
- const cb=e.target.closest('[data-cancel]');if(cb){askLevel(+cb.dataset.cancel);return}
+ const ac=e.target.closest('[data-act]');if(ac){doAct(+ac.dataset.n,ac.dataset.act);return}
  const bk=e.target.closest('[data-back]');if(bk){setLv(+bk.dataset.back,{off:null});return}
  
  const t=e.target.closest('.ph');if(!t)return;if(zoomed){zoomed=false;return}open(t.dataset.id)});
@@ -181,6 +183,11 @@ function askLevel(n){
   else if(k==='nm')askName(n,sugName(n),'اسم جديد لدرجة '+n,()=>{});
   else{const t=k==='up'?a:b;askName(t,sugMerge(n,t),'اسم الدرجة بعد الدمج',()=>setLv(n,{off:k}))}});
  $('cl').onclick=close;
+}
+function doAct(n,k){
+ if(k==='del'){setLv(n,{off:'del'});return}
+ if(k==='nm'){askName(n,sugName(n),'اسم جديد لدرجة '+n,()=>{});return}
+ const t=step(n,k==='up'?-1:1);askName(t,sugMerge(n,t),'دمج درجة '+n+' مع '+t+': اختاري الاسم',()=>setLv(n,{off:k}));
 }
 function askName(t,sug,title,then){
  sheet(`<h3 class="ttl">${esc(title)}</h3><div class="meta" style="text-align:center">اختاري اسم من دول، أو اكتبي اسم تاني</div>
