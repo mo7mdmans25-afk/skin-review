@@ -56,7 +56,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 .now{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;font-size:19px}.now small{color:var(--mute);font-size:14px}
 .mv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.big2{min-height:64px;font-size:20px;font-weight:800}.btn:disabled{opacity:.35}.done{width:100%;margin-top:10px;background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:52px}
 .lv.off{opacity:.8;background:transparent;border-style:dashed}.offm{color:var(--mute);font-size:14px;margin-bottom:8px}.lv.off .btn{width:100%}
-.cancel{display:block;width:100%;margin-top:8px;min-height:40px;font:inherit;font-size:13.5px;color:var(--mute);background:transparent;border:1px dashed var(--line);border-radius:10px;cursor:pointer}
+.cancel{flex:none;min-height:36px;padding:2px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--red);background:transparent;border:1.5px solid var(--red);border-radius:18px;cursor:pointer}
 .big2 small{font-size:13px;font-weight:600}.big2 .num{display:inline-flex;width:28px;height:28px;font-size:13px;vertical-align:middle}
 #log{white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;display:none}
 @media (prefers-reduced-motion:reduce){#zoom div{transition:none}}
@@ -65,7 +65,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 <body>
 <header>
  <h1>درجات لون البشرة — للمراجعة</h1>
- <p>لو صورة في درجة غلط: اضغطي عليها واختاري «أفتح» أو «أغمق»، وخلاص. ضغط مطوّل = تكبير.</p>
+ <p>• صورة في درجة غلط؟ اضغطي عليها واختاري «أفتح» أو «أغمق».<br>• درجتين شبه بعض؟ اضغطي «✕ إلغاء الدرجة» جنب اسمها.<br>• ضغط مطوّل على صورة = تكبير.</p>
  <div class="bar">
   <input id="who" placeholder="اسمك (عشان نعرف مين عدّل)" autocomplete="off">
   <button id="sum" type="button">ملخص التعديلات</button>
@@ -104,8 +104,8 @@ function render(){
   for(let n=g.from;n<=g.to;n++){
    if(isOff(n)){const t=eff(n);h+=`<section class="lv off"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">اتلغت</span></div><div class="offm">صورها اتضمّت لدرجة ${t} «${esc(lname(t))}»</div><button class="btn ghost" type="button" data-back="${n}">رجّعي الدرجة دي</button></section>`;continue}
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+' صور'}</span></div>`+
-   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`<button class="cancel" type="button" data-cancel="${n}">شبه اللي جنبها؟ ألغي الدرجة دي</button></section>`;
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><button class="cancel" type="button" data-cancel="${n}">✕ إلغاء الدرجة</button><span class="cnt">${ps.length===1?'صورة واحدة':ps.length===2?'صورتين':ps.length+' صور'}</span></div>`+
+   (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
   }
  }
  const out=D.photos.filter(p=>cur(p).out);
