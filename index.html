@@ -53,6 +53,8 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row .btn{flex:1 1 120px}
 .danger{background:transparent!important;color:var(--red)!important;border-color:var(--red)!important}
+.now{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;font-size:19px}.now small{color:var(--mute);font-size:14px}
+.mv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.big2{min-height:64px;font-size:20px;font-weight:800}.btn:disabled{opacity:.35}.done{width:100%;margin-top:10px;background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:52px}
 #log{white-space:pre-wrap;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:240px;overflow:auto;display:none}
 @media (prefers-reduced-motion:reduce){#zoom div{transition:none}}
 </style>
@@ -60,7 +62,7 @@ textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px so
 <body>
 <header>
  <h1>درجات لون البشرة — للمراجعة</h1>
- <p>اضغطي على أي صورة عشان تنقليها لدرجة تانية أو تستبعديها أو تكتبي ملاحظة. ضغط مطوّل = تكبير، وسيبي ترجع.</p>
+ <p>لو صورة في درجة غلط: اضغطي عليها واختاري «أفتح» أو «أغمق»، وخلاص. ضغط مطوّل = تكبير.</p>
  <div class="bar">
   <input id="who" placeholder="اسمك (عشان نعرف مين عدّل)" autocomplete="off">
   <button id="sum" type="button">ملخص التعديلات</button>
@@ -95,7 +97,7 @@ function render(){
   h+=`<h2 id="g${g.from}">${esc(g.name)} <span class="cnt">الدرجات ${g.from}–${g.to}</span></h2>`;
   for(let n=g.from;n<=g.to;n++){
    const ps=D.photos.filter(p=>{const c=cur(p);return c.lv===n&&!c.out});
-   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><button class="ren" data-ren="${n}" type="button">تغيير الاسم</button><span class="cnt">${ps.length} صورة</span></div>`+
+   h+=`<section class="lv"><div class="lh"><span class="num" style="background:${color(n)}">${n}</span><b>${esc(lname(n))}</b><span class="cnt">${ps.length} صورة</span></div>`+
    (ps.length?`<div class="grid">${ps.map(cell).join('')}</div>`:`<div class="empty">مفيش صور في الدرجة دي</div>`)+`</section>`;
   }
  }
@@ -103,7 +105,7 @@ function render(){
  h+=`<h2 id="out">المستبعدة <span class="cnt">${out.length}</span></h2><section class="lv">`+(out.length?`<div class="grid">${out.map(cell).join('')}</div>`:`<div class="empty">مفيش صور مستبعدة</div>`)+`</section>`;
  $('main').innerHTML=h;
 }
-function cell(p){const c=cur(p);return `<div class="ph${c.out?' out':''}" role="button" tabindex="0" aria-label="صورة ${+p.id}، درجة ${c.lv}" data-id="${p.id}" style="background-image:url(${I[p.id]})">${c.moved?`<span class="tag">من ${p.lv}</span>`:''}${c.note?'<span class="nt">ملاحظة</span>':''}</div>`}
+function cell(p){const c=cur(p);return `<div class="ph${c.out?' out':''}" role="button" tabindex="0" aria-label="صورة ${+p.id}، درجة ${c.lv}" data-id="${p.id}" style="background-image:url(${I[p.id]})">${c.moved?`<span class="tag">من ${p.lv}</span>`:''}</div>`}
 
 // long press zoom / tap open
 let timer=null,zoomed=false;
@@ -115,7 +117,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])$('main').addEventLi
 addEventListener('scroll',zoomOff,{passive:true});
 $('main').addEventListener('contextmenu',e=>{if(e.target.closest('.ph'))e.preventDefault()});
 $('main').addEventListener('click',e=>{
- const r=e.target.closest('[data-ren]');if(r){rename(+r.dataset.ren);return}
+ 
  const t=e.target.closest('.ph');if(!t)return;if(zoomed){zoomed=false;return}open(t.dataset.id)});
 $('main').addEventListener('keydown',e=>{const t=e.target.closest('.ph');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(t.dataset.id)}});
 
@@ -126,58 +128,45 @@ $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function drawSheet(){
  const p=D.photos.find(x=>x.id===openId);if(!p)return;const c=cur(p);
+ const L=c.lv;
  $('sh').innerHTML=`<div class="big" style="background-image:url(${I[p.id]})"></div>
- <h3>صورة رقم ${+p.id} — ${c.out?'مستبعدة':'درجة '+c.lv+' · '+esc(lname(c.lv))}</h3>
- <div class="meta">مكانها الأصلي: درجة ${p.lv} · قياس الفتاحة ${p.L}${c.by?' · آخر تعديل: <span id="byn"></span>':''}</div>
- <div style="margin-top:10px;font-weight:700">انقليها لدرجة:</div>
- <div class="lvs">${D.levels.map(l=>`<button type="button" data-to="${l.n}" class="${l.n===c.lv&&!c.out?'cur':''}" style="background:${l.color}" aria-label="درجة ${l.n}">${l.n}</button>`).join('')}</div>
- <label for="note" style="font-weight:700">ملاحظة</label>
- <textarea id="note" placeholder="مثلًا: الإضاءة صفرا، أو شبه درجة 9 أكتر"></textarea>
- <div class="row"><button class="btn" type="button" id="sv">حفظ الملاحظة</button><button class="btn danger" type="button" id="ex">${c.out?'رجّعيها':'استبعديها'}</button></div>
- <div class="row"><button class="btn ghost" type="button" id="rs">رجوع للأصل</button><button class="btn ghost" type="button" id="cl">قفل</button></div>`;
- if(c.by)$('byn').textContent=c.by;
- $('note').value=c.note;
- $('sh').querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>save(p,{lv:+b.dataset.to,out:false}));
- $('sv').onclick=()=>save(p,{note:$('note').value.trim()});
- $('ex').onclick=()=>save(p,{out:!c.out});
- $('rs').onclick=()=>save(p,null);
+ <div class="now">${c.out?'<b>مستبعدة</b>':`<span class="num" style="background:${color(L)}">${L}</span><b>${esc(lname(L))}</b>`}${c.moved?` <small>(كانت ${p.lv})</small>`:''}</div>
+ <div class="mv"><button class="btn big2" type="button" id="up" ${L<=1||c.out?'disabled':''}>أفتح ↑</button><button class="btn big2" type="button" id="dn" ${L>=18||c.out?'disabled':''}>أغمق ↓</button></div>
+ <div class="row"><button class="btn danger" type="button" id="ex">${c.out?'رجّعيها':'مش مناسبة، شيليها'}</button>${ov[p.id]?'<button class="btn ghost" type="button" id="rs">زي ما كانت</button>':''}</div>
+ <button class="btn done" type="button" id="cl">تمام</button>`;
+ $('up').onclick=()=>save(p,{lv:L-1,out:false});
+ $('dn').onclick=()=>save(p,{lv:L+1,out:false});
+ $('ex').onclick=()=>{save(p,{out:!c.out});close()};
+ if($('rs'))$('rs').onclick=()=>save(p,null);
  $('cl').onclick=close;
 }
 async function save(p,patch){
  const prev=ov[p.id];
  const next=patch===null?null:Object.assign({lv:p.lv,out:false,note:''},prev||{},patch,{by:who(),at:Date.now()});
- if(next===null)delete ov[p.id];else ov[p.id]=next;
+ if(next===null||(next.lv===p.lv&&!next.out))delete ov[p.id];else ov[p.id]=next;
  render();drawSheet();
  if(!db)return;
  try{ if(next===null)await db.doc('photos/'+p.id).delete(); else await db.doc('photos/'+p.id).set(next); }
  catch(e){ if(prev)ov[p.id]=prev;else delete ov[p.id]; render();drawSheet(); st('ما اتحفظش — اتأكدي إن عندك صلاحية تعديل','err'); }
-}
-async function rename(n){
- const box=document.createElement('div');
- $('sh').innerHTML=`<h3>اسم درجة ${n}</h3><input id="nn" style="width:100%;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><div class="row"><button class="btn" id="ok" type="button">حفظ</button><button class="btn ghost" id="cl2" type="button">إلغاء</button></div>`;
- $('nn').value=lname(n);$('sheet').classList.add('on');openId=null;
- $('cl2').onclick=close;
- $('ok').onclick=async()=>{const v=$('nn').value.trim();if(!v)return;const prev=lv[n];lv[n]={name:v,by:who(),at:Date.now()};render();close();
-  if(db)try{await db.doc('levels/'+n).set(lv[n])}catch(e){if(prev)lv[n]=prev;else delete lv[n];render();st('ما اتحفظش — اتأكدي إن عندك صلاحية تعديل','err')}};
 }
 function st(t){ $('st').textContent=t }
 
 $('sum').addEventListener('click',async()=>{
  const L=[];
  for(const p of D.photos){const o=ov[p.id];if(!o)continue;const c=cur(p);
-  L.push(`صورة ${+p.id}: `+(c.out?'مستبعدة':(c.moved?`من درجة ${p.lv} لدرجة ${c.lv}`:`درجة ${c.lv}`))+(c.note?` — ملاحظة: ${c.note}`:'')+(c.by?` (${c.by})`:''));}
- for(const n in lv)L.push(`اسم درجة ${n}: ${lv[n].name} (${lv[n].by||''})`);
- const txt=L.length?L.join('\n'):'مفيش تعديلات لسه';
+  L.push(`صورة ${+p.id}: `+(c.out?'مستبعدة':(c.moved?`من درجة ${p.lv} لدرجة ${c.lv}`:`درجة ${c.lv}`))+(c.by?` (${c.by})`:''));}
+ 
+ const txt=L.length?('تعديلات '+who()+':\n'+L.join('\n')):'مفيش تعديلات لسه';
  $('log').textContent=txt;$('log').style.display='block';$('log').scrollIntoView({behavior:'smooth'});
  try{await navigator.clipboard.writeText(txt);st('الملخص اتنسخ — ابعتيه في الشات')}catch(e){st('الملخص تحت — انسخيه يدوي')}
 });
 
 D={"levels":[{"n":1,"name":"أبيض جدًا","color":"#E7CBBB"},{"n":2,"name":"أبيض","color":"#EBC5B0"},{"n":3,"name":"أبيض دافئ","color":"#E1B59C"},{"n":4,"name":"فاتح","color":"#D6A79C"},{"n":5,"name":"فاتح دافئ","color":"#D6A58F"},{"n":6,"name":"قمحي فاتح جدًا","color":"#D5A07E"},{"n":7,"name":"قمحي فاتح","color":"#C98265"},{"n":8,"name":"قمحي","color":"#C78B68"},{"n":9,"name":"قمحي غامق","color":"#BC7D62"},{"n":10,"name":"حنطي","color":"#A27462"},{"n":11,"name":"خمري فاتح","color":"#9B6B5D"},{"n":12,"name":"خمري","color":"#99695B"},{"n":13,"name":"خمري غامق","color":"#896755"},{"n":14,"name":"أسمر فاتح","color":"#8A5F4A"},{"n":15,"name":"أسمر","color":"#7B4F40"},{"n":16,"name":"أسمر غامق","color":"#684D3E"},{"n":17,"name":"بني غامق","color":"#744D3E"},{"n":18,"name":"داكن","color":"#483532"}],"groups":[{"name":"أبيض","from":1,"to":3},{"name":"فاتح","from":4,"to":6},{"name":"قمحي","from":7,"to":10},{"name":"خمري","from":11,"to":13},{"name":"أسمر","from":14,"to":18}],"photos":[{"id":"038","lv":1,"L":86.7},{"id":"037","lv":1,"L":85.1},{"id":"042","lv":1,"L":84.6},{"id":"036","lv":1,"L":86.8},{"id":"035","lv":1,"L":87.6},{"id":"049","lv":2,"L":82.6},{"id":"006","lv":2,"L":83.2},{"id":"002","lv":2,"L":83.5},{"id":"044","lv":2,"L":81.7},{"id":"003","lv":2,"L":84.1},{"id":"045","lv":2,"L":81.1},{"id":"041","lv":2,"L":83},{"id":"043","lv":2,"L":82.7},{"id":"040","lv":2,"L":83.3},{"id":"005","lv":2,"L":82.4},{"id":"039","lv":2,"L":84.1},{"id":"008","lv":3,"L":78.8},{"id":"009","lv":3,"L":78},{"id":"048","lv":3,"L":77.6},{"id":"051","lv":3,"L":77.6},{"id":"004","lv":3,"L":79.8},{"id":"046","lv":3,"L":79.8},{"id":"007","lv":3,"L":80.1},{"id":"053","lv":3,"L":78.3},{"id":"052","lv":3,"L":77.7},{"id":"047","lv":3,"L":77.5},{"id":"058","lv":4,"L":75.3},{"id":"011","lv":4,"L":74.9},{"id":"057","lv":4,"L":74.3},{"id":"010","lv":4,"L":73.8},{"id":"115","lv":4,"L":77},{"id":"054","lv":4,"L":76.2},{"id":"050","lv":4,"L":76.3},{"id":"064","lv":4,"L":74.1},{"id":"061","lv":5,"L":72.7},{"id":"062","lv":5,"L":71.6},{"id":"055","lv":5,"L":71.2},{"id":"013","lv":6,"L":69.7},{"id":"014","lv":6,"L":66.4},{"id":"068","lv":6,"L":67.7},{"id":"063","lv":6,"L":69.3},{"id":"015","lv":7,"L":64.5},{"id":"016","lv":7,"L":62.9},{"id":"074","lv":7,"L":66},{"id":"075","lv":7,"L":64},{"id":"078","lv":7,"L":63.8},{"id":"070","lv":7,"L":63.7},{"id":"077","lv":7,"L":63.4},{"id":"076","lv":8,"L":60.7},{"id":"080","lv":8,"L":62.5},{"id":"019","lv":9,"L":58.2},{"id":"018","lv":9,"L":58.5},{"id":"086","lv":9,"L":57},{"id":"087","lv":9,"L":56.1},{"id":"021","lv":10,"L":53.1},{"id":"096","lv":10,"L":52.9},{"id":"020","lv":10,"L":53.8},{"id":"022","lv":10,"L":52.5},{"id":"090","lv":10,"L":52.6},{"id":"095","lv":10,"L":52.4},{"id":"094","lv":10,"L":55},{"id":"093","lv":11,"L":50.6},{"id":"097","lv":11,"L":49.6},{"id":"100","lv":11,"L":48.7},{"id":"098","lv":12,"L":47.7},{"id":"099","lv":12,"L":48.4},{"id":"026","lv":13,"L":42.2},{"id":"027","lv":14,"L":38.9},{"id":"110","lv":14,"L":38.4},{"id":"104","lv":14,"L":40.5},{"id":"109","lv":14,"L":38.2},{"id":"028","lv":14,"L":40.8},{"id":"107","lv":14,"L":39.7},{"id":"029","lv":15,"L":35.5},{"id":"031","lv":15,"L":36.2},{"id":"030","lv":15,"L":36.8},{"id":"032","lv":15,"L":34.7},{"id":"113","lv":16,"L":32.5},{"id":"112","lv":17,"L":30.1},{"id":"114","lv":17,"L":28.8},{"id":"033","lv":18,"L":23.8}]};render();
 
-try{Object.assign(ov,JSON.parse(localStorage.getItem('skin-ov')||'{}'));Object.assign(lv,JSON.parse(localStorage.getItem('skin-lv')||'{}'));render()}catch(e){}
-const persist=()=>{try{localStorage.setItem('skin-ov',JSON.stringify(ov));localStorage.setItem('skin-lv',JSON.stringify(lv))}catch(e){}};
+try{Object.assign(ov,JSON.parse(localStorage.getItem('skin-ov')||'{}'));render()}catch(e){}
+const persist=()=>{try{localStorage.setItem('skin-ov',JSON.stringify(ov))}catch(e){}};
 document.addEventListener('click',()=>setTimeout(persist,50),true);
-st('تعديلاتك بتتحفظ على موبايلك. لما تخلصي اضغطي «ملخص التعديلات» وابعتيه.');
+st('تعديلاتك بتتحفظ على موبايلك. لما تخلصي اكتبي اسمك واضغطي «ملخص التعديلات» وابعتيه.');
 }
 </script>
 </body>
