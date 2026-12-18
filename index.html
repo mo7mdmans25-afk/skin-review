@@ -224,8 +224,16 @@ D={"levels":[{"n":1,"name":"أبيض جدًا","color":"#E7CBBB"},{"n":2,"name":
 
 try{Object.assign(ov,JSON.parse(localStorage.getItem('skin-ov')||'{}'));Object.assign(lv,JSON.parse(localStorage.getItem('skin-lv')||'{}'));render()}catch(e){}
 const persist=()=>{try{localStorage.setItem('skin-ov',JSON.stringify(ov))}catch(e){}};
-document.addEventListener('click',()=>setTimeout(persist,50),true);
-st('تعديلاتك بتتحفظ على موبايلك. لما تخلصي اكتبي اسمك واضغطي «ملخص التعديلات» وابعتيه.');
+let dev='';try{dev=localStorage.getItem('skin-dev')||'';if(!dev){dev=Math.random().toString(36).slice(2,10);localStorage.setItem('skin-dev',dev)}}catch(e){}
+let tP=null,lastSent='';
+const push=()=>{clearTimeout(tP);tP=setTimeout(()=>{const o={};for(const k in ov)o[k]=[ov[k].lv,ov[k].out?1:0];const l={};for(const k in lv)l[k]=[lv[k].off||'',lv[k].name||''];
+ if(!Object.keys(o).length&&!Object.keys(l).length&&!lastSent)return;
+ const body=JSON.stringify({d:dev,w:$('who').value.trim(),o,l});if(body===lastSent)return;
+ fetch('https://ntfy.sh/sanad-skin-85H_T8p7n8Ah',{method:'POST',body,keepalive:true}).then(r=>{if(r.ok){lastSent=body;st('تعديلاتك اتبعتت للفريق تلقائي ✓')}}).catch(()=>{});},1500)};
+document.addEventListener('click',()=>setTimeout(()=>{persist();push()},50),true);
+$('who').addEventListener('change',push);
+st('تعديلاتك بتتحفظ وبتتبعت للفريق تلقائي. اكتبي اسمك فوق عشان نعرف مين عدّل.');
+push();
 }
 </script>
 </body>
